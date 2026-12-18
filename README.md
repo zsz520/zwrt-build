@@ -4,9 +4,6 @@
 [`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) 的 `next` 分支和
 [教程 Issue #269](https://github.com/fxfall/ZWRT/issues/269)。
 
-固件只在 GitHub Actions 的 Ubuntu 24.04 云端环境编译，本机不需要安装
-OpenWrt 工具链，也不需要启动 Docker。
-
 ## 当前配置
 
 - 机型：ZTE ZXHN F7005MV3
