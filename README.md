@@ -99,6 +99,10 @@ CONFIG_PACKAGE_luci-app-wol=y
 Linux 7.3 已移除的内核态 `strncpy` 替换为等价的 `strscpy`，修复 F7615MV3
 等 Wi-Fi 机型的编译错误；若上游后续已自行修复，重复替换也不会破坏源码。
 
+`Download sources` 步骤只清理 `dl/` 顶层小于 1KB 的无效文件，并在下载前
+清空 `dl/go-mod-cache`，避免误删 Go 模块缓存中大量小于 1KB 的源码文件
+导致 `dae` 编译失败。
+
 ## 刷机提醒
 
 - F7005MV3 建议沿用 [`zsz520/zte133-flash`](https://github.com/zsz520/zte133-flash)

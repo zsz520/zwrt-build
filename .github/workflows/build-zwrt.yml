@@ -200,8 +200,11 @@ jobs:
       - name: Download sources
         working-directory: zwrt
         run: |
+          # dl/go-mod-cache 内大量 Go 源码文件小于 1KB，必须先清空并避免被
+          # 下面的无效下载清理误删；仅清理 dl 顶层的小文件。
+          rm -rf dl/go-mod-cache
           make download -j$(nproc) || make download -j1 V=s
-          find dl -size -1024c -exec rm -f {} \;
+          find dl -maxdepth 1 -type f -size -1024c -exec rm -f {} \;
 
       - name: Build firmware
         working-directory: zwrt
