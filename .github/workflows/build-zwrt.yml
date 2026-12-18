@@ -162,7 +162,7 @@ jobs:
           ENABLE_CCACHE: ${{ github.event_name != 'workflow_dispatch' || inputs.enable_ccache }}
           ALL_KMODS: ${{ inputs.all_kmods || false }}
         run: |
-          REQUESTED_ENABLED=$(grep -E '^CONFIG_[A-Za-z0-9_]+=y$' "${CONFIG_FILE}" || true)
+          REQUESTED_ENABLED=$(grep -E '^CONFIG_[A-Za-z0-9_.-]+=y$' "${CONFIG_FILE}" || true)
           cp "${CONFIG_FILE}" zwrt/.config
           if [ "${ENABLE_CCACHE}" = "true" ]; then
             printf '\nCONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' >> zwrt/.config
@@ -180,6 +180,12 @@ jobs:
           if [ "${#MISSING[@]}" -gt 0 ]; then
             printf 'ERROR: requested options dropped by make defconfig:\n'
             printf '  %s\n' "${MISSING[@]}"
+            for line in "${MISSING[@]}"; do
+              sym="${line#CONFIG_}"
+              sym="${sym%=y}"
+              printf '\n--- Kconfig: %s ---\n' "${sym}"
+              grep -n -A35 -B3 "^config ${sym}$" tmp/.config-package.in tmp/.config-target.in tmp/.config.in 2>/dev/null | head -n 45 || true
+            done
             exit 1
           fi
           grep -q '^CONFIG_TARGET_zte=y$' .config
