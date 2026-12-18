@@ -21,6 +21,8 @@ OpenWrt 工具链，也不需要启动 Docker。
   `luci-app-prism`、`luci-app-flowproxy`、`dae`、`mcfast`、
   `luci-app-lxc`、`luci-theme-aerowrt`
 - `dae` 所需内核 BTF/BPF events、`luci-app-lxc` 所需内核与网络选项已同步启用
+- 内核关闭 `DEBUG_INFO_REDUCED` 并生成 BTF，确保 `dae` 的
+  `kmod-xdp-sockets-diag` 等依赖不会被 `make defconfig` 丢弃
 - `CONFIG_DEVEL=y` 下通过 `CONFIG_BPF_TOOLCHAIN_HOST=y` 使用 CI 自带
   `clang/llvm` 编译 eBPF 程序，避免被 `make defconfig` 丢弃
 - 默认启用 `ccache` 与 `dl` 缓存
