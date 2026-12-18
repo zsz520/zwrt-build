@@ -1,6 +1,6 @@
-# ZWRT F7005MV3 / F7615MV3 GitHub Actions 构建仓库
+# ZWRT 多机型 GitHub Actions 构建仓库
 
-面向 **ZTE ZXHN F7005MV3 / F7615MV3（ZX279133）** 的轻量云端构建仓库，基于
+当前支持 **ZTE ZXHN F7005MV3 / F7615MV3（ZX279133）**，并可继续追加机型的轻量云端构建仓库，基于
 [`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) 的 `next` 分支和
 [教程 Issue #269](https://github.com/fxfall/ZWRT/issues/269)。
 
@@ -10,7 +10,7 @@ OpenWrt 工具链，也不需要启动 Docker。
 ## 当前配置
 
 - 机型：ZTE ZXHN F7005MV3、ZTE ZXHN F7615MV3
-- 共用配置：`configs/zte-f7005-f7615.config`
+- 共用配置：`configs/my.config`
 - 多机型模式：`CONFIG_TARGET_MULTI_PROFILE=y`、`CONFIG_TARGET_PER_DEVICE_ROOTFS=y`
 - 目标设备：
   - `CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7005mv3=y`
@@ -20,11 +20,15 @@ OpenWrt 工具链，也不需要启动 Docker。
 - 默认启用 `ccache` 与 `dl` 缓存
 - 默认不打包全部 `kmod`，需要时在手动触发时勾选 `all_kmods`
 
+后续增加机型时，在 `configs/my.config` 追加对应的
+`CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_<设备ID>=y` 即可，工作流会按
+所选机型生成各自独立 rootfs 并自动收集全部产物。
+
 ## 自动同步策略
 
 - 每天 **北京时间 03:37** 主调度、**北京时间 05:17** 兜底调度。
-- 调度先检查 `fxfall/ZWRT@next` 最新 commit；若已存在带正式
-  `squashfs-sysupgrade.bin` 资产的同 commit Release，则直接跳过。
+- 调度先检查 `fxfall/ZWRT@next` 最新 commit；若已存在带固件镜像资产
+  （`squashfs-sysupgrade.bin` 或 `initramfs.itb`）的同 commit Release，则直接跳过。
 - 上游有新 commit 才自动编译发布。
 - 两次调度使用同一个并发队列；若主调度仍在编译，兜底任务会排队，待其
   完成后再检查一次，避免重复构建。
@@ -35,7 +39,7 @@ OpenWrt 工具链，也不需要启动 Docker。
 1. 打开仓库的 **Actions → Build ZWRT Firmware**。
 2. 点击 **Run workflow**，选择 `main` 分支。
 3. 保持默认参数后再次点击 **Run workflow**：
-   - `config_file`: `configs/zte-f7005-f7615.config`
+   - `config_file`: `configs/my.config`
    - `enable_ccache`: `true`
    - `all_kmods`: `false`
 4. 首次编译通常需要约 45–90 分钟；后续复用缓存会明显加快。
@@ -66,7 +70,7 @@ zsz520/zwrt-build
 
 ## 添加插件
 
-在 `configs/zte-f7005-f7615.config` 中取消对应行注释，提交并推送，然后重新运行
+在 `configs/my.config` 中取消对应行注释，提交并推送，然后重新运行
 Actions。例如启用 ZTE 专用 IPTV：
 
 ```ini
