@@ -15,15 +15,68 @@ on:
         description: "同时编译全部 kmod 模块并打包（适合自建 kmod 源）"
         type: boolean
         default: false
-  # 如需每周自动同步 fxfall/ZWRT 最新代码并发布，取消下面两行注释：
-  # schedule:
-  #   - cron: "0 20 * * 0"
+  schedule:
+    # 北京时间每天 03:37（UTC 前一日 19:37）主调度
+    - cron: "37 19 * * *"
+    # 北京时间每天 05:17（UTC 前一日 21:17）兜底调度
+    - cron: "17 21 * * *"
 
 permissions:
   contents: write
 
+concurrency:
+  group: zwrt-build-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      should_build: ${{ steps.decide.outputs.should_build }}
+    steps:
+      - name: Check upstream commit and existing release
+        id: decide
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "Manual run: always build."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          UPSTREAM_SHA=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/next | awk '{print $1}')
+          test -n "${UPSTREAM_SHA}"
+          SHORT_SHA="${UPSTREAM_SHA:0:7}"
+          echo "Upstream fxfall/ZWRT@next HEAD: ${UPSTREAM_SHA} (${SHORT_SHA})"
+
+          DONE=false
+          while IFS= read -r tag; do
+            [ -n "${tag}" ] || continue
+            case "${tag}" in
+              *-"${SHORT_SHA}") ;;
+              *) continue ;;
+            esac
+            if gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" --json assets \
+              --jq '[.assets[].name | endswith("squashfs-sysupgrade.bin")] | any' | grep -qx true; then
+              echo "Already published: ${tag}"
+              DONE=true
+              break
+            fi
+          done < <(gh release list --repo "${GITHUB_REPOSITORY}" --limit 60 --json tagName --jq '.[].tagName' 2>/dev/null || true)
+
+          if [ "${DONE}" = "true" ]; then
+            echo "No new upstream commit. Skipping build."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New upstream commit detected. Building."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: check
+    if: ${{ needs.check.outputs.should_build == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     env:
@@ -63,12 +116,14 @@ jobs:
           # 2) 相比完整克隆可少下载大量历史源码。
           git -C zwrt fetch --unshallow --filter=blob:none origin next
           SHA=$(git -C zwrt rev-parse --short HEAD)
+          FULL_SHA=$(git -C zwrt rev-parse HEAD)
           REV=$(cd zwrt && bash scripts/getver.sh)
           DATE=$(TZ='Asia/Shanghai' date +'%Y%m%d')
           echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+          echo "full_sha=${FULL_SHA}" >> "$GITHUB_OUTPUT"
           echo "revision=${REV}" >> "$GITHUB_OUTPUT"
           echo "tag=zwrt-${DATE}-${SHA}" >> "$GITHUB_OUTPUT"
-          echo "ZWRT source: ${SHA}, revision: ${REV}"
+          echo "ZWRT source: ${FULL_SHA}, revision: ${REV}"
 
       # 必须在 git clone 之后恢复缓存，否则非空 zwrt/ 目录会导致 git clone 失败
       - name: Restore ccache & dl cache
@@ -165,7 +220,7 @@ jobs:
           name: "ZWRT F7005MV3 ${{ steps.zwrt.outputs.tag }}"
           body: |
             - Target: `ZTE ZXHN F7005MV3` (`zte_f7005mv3`)
-            - Source: `fxfall/ZWRT@next` (`${{ steps.zwrt.outputs.sha }}`, `${{ steps.zwrt.outputs.revision }}`)
+            - Source: `fxfall/ZWRT@next` (`${{ steps.zwrt.outputs.full_sha }}`, `${{ steps.zwrt.outputs.revision }}`)
             - Config: `${{ inputs.config_file || 'configs/f7005mv3.config' }}`
             - OTA 别名：`zwrt-f7005mv3-${{ steps.zwrt.outputs.revision }}.bin`（与 `squashfs-sysupgrade.bin` 字节一致）
           files: release/*

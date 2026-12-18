@@ -16,6 +16,16 @@ OpenWrt 工具链，也不需要启动 Docker。
 - 默认启用 `ccache` 与 `dl` 缓存
 - 默认不打包全部 `kmod`，需要时在手动触发时勾选 `all_kmods`
 
+## 自动同步策略
+
+- 每天 **北京时间 03:37** 主调度、**北京时间 05:17** 兜底调度。
+- 调度先检查 `fxfall/ZWRT@next` 最新 commit；若已存在带正式
+  `squashfs-sysupgrade.bin` 资产的同 commit Release，则直接跳过。
+- 上游有新 commit 才自动编译发布。
+- 两次调度使用同一个并发队列；若主调度仍在编译，兜底任务会排队，待其
+  完成后再检查一次，避免重复构建。
+- 手动 `workflow_dispatch` 始终编译，不受“无更新跳过”限制。
+
 ## 触发构建
 
 1. 打开仓库的 **Actions → Build ZWRT Firmware**。
