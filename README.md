@@ -16,7 +16,11 @@ OpenWrt 工具链，也不需要启动 Docker。
   - `CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7005mv3=y`
   - `CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7615mv3=y`
 - 每台机型使用独立 rootfs，避免 F7615MV3 的 Wi-Fi 包混入 F7005MV3
-- 默认启用：`luci-app-zte-sqm`、`luci-app-fwupdate`
+- 已启用插件：`luci-app-zte-sqm`、`luci-app-fwupdate/fwupdate`、
+  `luci-app-zte-iptv`（含 `zte-iptv-omcproxy`、`zte-iptv-msd`）、
+  `luci-app-prism`、`luci-app-flowproxy`、`dae`、`mcfast`、
+  `luci-app-lxc`、`luci-theme-aerowrt`
+- `dae` 所需内核 BTF/BPF events、`luci-app-lxc` 所需内核与网络选项已同步启用
 - 默认启用 `ccache` 与 `dl` 缓存
 - 默认不打包全部 `kmod`，需要时在手动触发时勾选 `all_kmods`
 
@@ -71,10 +75,11 @@ zsz520/zwrt-build
 ## 添加插件
 
 在 `configs/my.config` 中取消对应行注释，提交并推送，然后重新运行
-Actions。例如启用 ZTE 专用 IPTV：
+Actions。例如启用 UPnP 和 WoL：
 
 ```ini
-CONFIG_PACKAGE_luci-app-zte-iptv=y
+CONFIG_PACKAGE_luci-app-upnp=y
+CONFIG_PACKAGE_luci-app-wol=y
 ```
 
 第三方插件加到
