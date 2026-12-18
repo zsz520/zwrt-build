@@ -172,14 +172,15 @@ jobs:
           fi
           cd zwrt
           make defconfig
-          if [ -n "${REQUESTED_ENABLED}" ]; then
-            while IFS= read -r line; do
-              [ -n "${line}" ] || continue
-              grep -qxF "${line}" .config || {
-                echo "ERROR: requested option was dropped by make defconfig: ${line}"
-                exit 1
-              }
-            done <<< "${REQUESTED_ENABLED}"
+          MISSING=()
+          while IFS= read -r line; do
+            [ -n "${line}" ] || continue
+            grep -qxF "${line}" .config || MISSING+=("${line}")
+          done <<< "${REQUESTED_ENABLED}"
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            printf 'ERROR: requested options dropped by make defconfig:\n'
+            printf '  %s\n' "${MISSING[@]}"
+            exit 1
           fi
           grep -q '^CONFIG_TARGET_zte=y$' .config
           grep -q '^CONFIG_TARGET_zte_zx279133=y$' .config
