@@ -24,6 +24,8 @@ OpenWrt 工具链，也不需要启动 Docker。
   - `luci-theme-aerowrt`
 - `dae` 所需内核 BTF/BPF events、宿主 LLVM eBPF 工具链已同步启用
 - `luci-app-lxc` 所需内核与网络选项已同步启用
+- `tar` 关闭 `TAR_XZ`（上游依赖旧包名 `xz`，当前源已改名为 `xz-utils`），
+  以保证 `tar → lxc-create → luci-app-lxc` 依赖链完整
 - 默认启用 `ccache` 与 `dl` 缓存
 - 默认不打包全部 `kmod`，需要时在手动触发时勾选 `all_kmods`
 
