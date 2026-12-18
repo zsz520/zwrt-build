@@ -2,9 +2,12 @@
 from pathlib import Path
 
 MAKEFILE = Path("package/kernel/mac80211/Makefile")
-SENTINEL = "\t# ZWRT-BUILD: Linux 7.3 net/mac80211/trace.h needs linux/string.h\n"
-SED_LINE = (
+SENTINEL = "\t# ZWRT-BUILD: Linux 7.3 removed strncpy from net/mac80211/trace.h\n"
+SED_LINES = (
     "\t$(SED) '/#include <linux\\/tracepoint\\.h>/a #include <linux/string.h>' "
+    "$(PKG_BUILD_DIR)/net/mac80211/trace.h\n"
+    "\t$(SED) 's/strncpy(local_vifs\\[i\\]\\.vif\\.vif_name,/"
+    "strscpy(local_vifs[i].vif.vif_name,/' "
     "$(PKG_BUILD_DIR)/net/mac80211/trace.h\n"
 )
 
@@ -20,10 +23,10 @@ def main() -> None:
         raise SystemExit("Unexpected mac80211 Makefile layout: $(Build/Patch) not found")
 
     MAKEFILE.write_text(
-        text.replace(needle, needle + SENTINEL + SED_LINE, 1),
+        text.replace(needle, needle + SENTINEL + SED_LINES, 1),
         encoding="utf-8",
     )
-    print("Added Linux 7.3 mac80211 trace.h linux/string.h hook")
+    print("Added Linux 7.3 mac80211 trace.h strscpy compatibility hook")
 
 
 if __name__ == "__main__":

@@ -95,9 +95,9 @@ CONFIG_PACKAGE_luci-app-wol=y
 ## 已内置的兼容补丁
 
 `scripts/patch_mac80211.py` 会在编译前给 `package/kernel/mac80211/Makefile`
-注入一个幂等钩子：`net/mac80211/trace.h` 若缺少 `linux/string.h` 就自动
-补上，修复 Linux 7.3 下 F7615MV3 等 Wi-Fi 机型的 `strncpy` 隐式声明编译错误；
-若上游后续已自行修复，该钩子不会重复破坏源码。
+注入一个幂等钩子：给 `net/mac80211/trace.h` 补上 `linux/string.h`，并把
+Linux 7.3 已移除的内核态 `strncpy` 替换为等价的 `strscpy`，修复 F7615MV3
+等 Wi-Fi 机型的编译错误；若上游后续已自行修复，重复替换也不会破坏源码。
 
 ## 刷机提醒
 
