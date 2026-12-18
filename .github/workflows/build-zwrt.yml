@@ -147,9 +147,6 @@ jobs:
           # 【方式 B】直接克隆单个第三方插件仓库到 package/custom/：
           # mkdir -p package/custom
           # git clone --depth=1 https://github.com/<owner>/<plugin-repo>.git package/custom/<plugin-repo>
-
-          # Linux 7.3 + mac80211 6.18.67: net/mac80211/trace.h 使用 strncpy 但缺 linux/string.h
-          python3 ../scripts/patch_mac80211.py
           true
 
       - name: Update & install feeds
