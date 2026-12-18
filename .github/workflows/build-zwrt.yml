@@ -6,7 +6,7 @@ on:
       config_file:
         description: "配置文件路径"
         required: true
-        default: "configs/f7005mv3.config"
+        default: "configs/zte-f7005-f7615.config"
       enable_ccache:
         description: "启用 ccache + dl 缓存加速（首次建缓存，后续编译大幅提速）"
         type: boolean
@@ -157,7 +157,7 @@ jobs:
 
       - name: Apply .config
         env:
-          CONFIG_FILE: ${{ inputs.config_file || 'configs/f7005mv3.config' }}
+          CONFIG_FILE: ${{ inputs.config_file || 'configs/zte-f7005-f7615.config' }}
           ENABLE_CCACHE: ${{ github.event_name != 'workflow_dispatch' || inputs.enable_ccache }}
           ALL_KMODS: ${{ inputs.all_kmods || false }}
         run: |
@@ -170,7 +170,13 @@ jobs:
           fi
           cd zwrt
           make defconfig
-          grep -E '^CONFIG_TARGET_zte_zx279133_DEVICE_|^CONFIG_PACKAGE_luci-app-(zte-sqm|fwupdate)=' .config
+          grep -E '^CONFIG_TARGET_(MULTI_PROFILE|PER_DEVICE_ROOTFS)=y$' .config
+          for dev in zte_f7005mv3 zte_f7615mv3; do
+            grep -qE "^CONFIG_TARGET_(DEVICE_)?zte_zx279133_DEVICE_${dev}=y$" .config
+          done
+          for pkg in luci-app-zte-sqm luci-app-fwupdate; do
+            grep -q "^CONFIG_PACKAGE_${pkg}=y$" .config
+          done
 
       - name: Download sources
         working-directory: zwrt
@@ -201,10 +207,12 @@ jobs:
           find zwrt/bin/targets/zte/zx279133 -maxdepth 1 -type f -exec cp -v {} release/ \;
           SYS_IMG=(release/*zte_f7005mv3-*squashfs-sysupgrade.bin)
           INIT_IMG=(release/*zte_f7005mv3-*initramfs.itb)
+          F7615_INIT_IMG=(release/*zte_f7615mv3-*initramfs.itb)
           test -f "${SYS_IMG[0]}"
           test -f "${INIT_IMG[0]}"
+          test -f "${F7615_INIT_IMG[0]}"
           # fwupdate 的资产匹配规则要求文件名以 -rNNNNN-hash.bin 结尾，
-          # 这里额外放一份同字节别名，让在线升级插件可以直接识别。
+          # 这里为 F7005MV3 正式固件额外放一份同字节别名，供在线升级识别。
           if [ -n "${REVISION}" ] && [ "${REVISION}" != "unknown" ]; then
             cp -v "${SYS_IMG[0]}" "release/zwrt-f7005mv3-${REVISION}.bin"
           fi
@@ -217,10 +225,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.zwrt.outputs.tag }}
-          name: "ZWRT F7005MV3 ${{ steps.zwrt.outputs.tag }}"
+          name: "ZWRT F7005MV3 + F7615MV3 ${{ steps.zwrt.outputs.tag }}"
           body: |
-            - Target: `ZTE ZXHN F7005MV3` (`zte_f7005mv3`)
+            - Targets: `zte_f7005mv3`（sysupgrade + initramfs）、`zte_f7615mv3`（当前上游仅 initramfs）
             - Source: `fxfall/ZWRT@next` (`${{ steps.zwrt.outputs.full_sha }}`, `${{ steps.zwrt.outputs.revision }}`)
-            - Config: `${{ inputs.config_file || 'configs/f7005mv3.config' }}`
-            - OTA 别名：`zwrt-f7005mv3-${{ steps.zwrt.outputs.revision }}.bin`（与 `squashfs-sysupgrade.bin` 字节一致）
+            - Config: `${{ inputs.config_file || 'configs/zte-f7005-f7615.config' }}`
+            - OTA 别名：`zwrt-f7005mv3-${{ steps.zwrt.outputs.revision }}.bin`（F7005MV3 的 `squashfs-sysupgrade.bin` 同字节副本）
           files: release/*

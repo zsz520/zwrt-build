@@ -1,6 +1,6 @@
-# ZWRT F7005MV3 GitHub Actions 构建仓库
+# ZWRT F7005MV3 / F7615MV3 GitHub Actions 构建仓库
 
-面向 **ZTE ZXHN F7005MV3（ZX279133）** 的轻量云端构建仓库，基于
+面向 **ZTE ZXHN F7005MV3 / F7615MV3（ZX279133）** 的轻量云端构建仓库，基于
 [`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) 的 `next` 分支和
 [教程 Issue #269](https://github.com/fxfall/ZWRT/issues/269)。
 
@@ -9,9 +9,13 @@ OpenWrt 工具链，也不需要启动 Docker。
 
 ## 当前配置
 
-- 机型：ZTE ZXHN F7005MV3
-- 目标：`CONFIG_TARGET_zte_zx279133_DEVICE_zte_f7005mv3=y`
-- 配置：`configs/f7005mv3.config`
+- 机型：ZTE ZXHN F7005MV3、ZTE ZXHN F7615MV3
+- 共用配置：`configs/zte-f7005-f7615.config`
+- 多机型模式：`CONFIG_TARGET_MULTI_PROFILE=y`、`CONFIG_TARGET_PER_DEVICE_ROOTFS=y`
+- 目标设备：
+  - `CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7005mv3=y`
+  - `CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7615mv3=y`
+- 每台机型使用独立 rootfs，避免 F7615MV3 的 Wi-Fi 包混入 F7005MV3
 - 默认启用：`luci-app-zte-sqm`、`luci-app-fwupdate`
 - 默认启用 `ccache` 与 `dl` 缓存
 - 默认不打包全部 `kmod`，需要时在手动触发时勾选 `all_kmods`
@@ -31,18 +35,24 @@ OpenWrt 工具链，也不需要启动 Docker。
 1. 打开仓库的 **Actions → Build ZWRT Firmware**。
 2. 点击 **Run workflow**，选择 `main` 分支。
 3. 保持默认参数后再次点击 **Run workflow**：
-   - `config_file`: `configs/f7005mv3.config`
+   - `config_file`: `configs/zte-f7005-f7615.config`
    - `enable_ccache`: `true`
    - `all_kmods`: `false`
 4. 首次编译通常需要约 45–90 分钟；后续复用缓存会明显加快。
 5. 完成后在仓库 **Releases** 页面下载：
-   - `*-squashfs-sysupgrade.bin`：正式固件，可用于 bootweb 或 LuCI/sysupgrade
-   - `*-initramfs.itb`：内存引导 / 救砖镜像
+   - `*zte_f7005mv3-*-squashfs-sysupgrade.bin`：F7005MV3 正式固件
+   - `*zte_f7005mv3-*-initramfs.itb`：F7005MV3 内存引导 / 救砖镜像
+   - `*zte_f7615mv3-*-initramfs.itb`：F7615MV3 内存引导镜像
    - `sha256sums` 与 `.manifest`：校验和与软件包清单
+
+> F7615MV3 在当前上游 `next` 仍属于首阶段测试机型：镜像定义中
+> `IMAGES :=`、`ARTIFACTS :=`，因此只产出 `initramfs.itb`，不会产出
+> 持久化 `squashfs-sysupgrade.bin`。上游后续开放正式镜像后，当前工作流会
+> 自动一并收集发布。
 
 ## 在线升级（OTA）
 
-固件内置 `luci-app-fwupdate`。首次刷入带该插件的固件后，在 LuCI 的
+固件内置 `luci-app-fwupdate`。首次在 F7005MV3 刷入带该插件的正式固件后，在 LuCI 的
 “系统 → 固件更新”里把 GitHub 仓库设为：
 
 ```text
@@ -56,7 +66,7 @@ zsz520/zwrt-build
 
 ## 添加插件
 
-在 `configs/f7005mv3.config` 中取消对应行注释，提交并推送，然后重新运行
+在 `configs/zte-f7005-f7615.config` 中取消对应行注释，提交并推送，然后重新运行
 Actions。例如启用 ZTE 专用 IPTV：
 
 ```ini
@@ -71,6 +81,8 @@ CONFIG_PACKAGE_luci-app-zte-iptv=y
 
 - F7005MV3 建议沿用 [`zsz520/zte133-flash`](https://github.com/zsz520/zte133-flash)
   中的 bootweb 或 `sysupgrade` 流程。
-- `initramfs.itb` 用于 TFTP 内存引导 / 救砖，不作为持久化固件写入闪存。
+- `F7615MV3` 当前只有 `initramfs.itb`，只能用于内存引导，不应作为持久化
+  固件写入闪存；且该机型在上游仍标注“测试 / 未实机验证”。
+- 任一机型的 `initramfs.itb` 都用于 TFTP 内存引导 / 救砖，不作为持久化固件写入闪存。
 - 本项目只负责云端编译与发布，不会连接或刷写设备；刷机前请先备份并确认
   U-Boot、分区布局与现有系统一致。
