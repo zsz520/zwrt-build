@@ -1,0 +1,66 @@
+# ZWRT F7005MV3 GitHub Actions 构建仓库
+
+面向 **ZTE ZXHN F7005MV3（ZX279133）** 的轻量云端构建仓库，基于
+[`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) 的 `next` 分支和
+[教程 Issue #269](https://github.com/fxfall/ZWRT/issues/269)。
+
+固件只在 GitHub Actions 的 Ubuntu 24.04 云端环境编译，本机不需要安装
+OpenWrt 工具链，也不需要启动 Docker。
+
+## 当前配置
+
+- 机型：ZTE ZXHN F7005MV3
+- 目标：`CONFIG_TARGET_zte_zx279133_DEVICE_zte_f7005mv3=y`
+- 配置：`configs/f7005mv3.config`
+- 默认启用：`luci-app-zte-sqm`、`luci-app-fwupdate`
+- 默认启用 `ccache` 与 `dl` 缓存
+- 默认不打包全部 `kmod`，需要时在手动触发时勾选 `all_kmods`
+
+## 触发构建
+
+1. 打开仓库的 **Actions → Build ZWRT Firmware**。
+2. 点击 **Run workflow**，选择 `main` 分支。
+3. 保持默认参数后再次点击 **Run workflow**：
+   - `config_file`: `configs/f7005mv3.config`
+   - `enable_ccache`: `true`
+   - `all_kmods`: `false`
+4. 首次编译通常需要约 45–90 分钟；后续复用缓存会明显加快。
+5. 完成后在仓库 **Releases** 页面下载：
+   - `*-squashfs-sysupgrade.bin`：正式固件，可用于 bootweb 或 LuCI/sysupgrade
+   - `*-initramfs.itb`：内存引导 / 救砖镜像
+   - `sha256sums` 与 `.manifest`：校验和与软件包清单
+
+## 在线升级（OTA）
+
+固件内置 `luci-app-fwupdate`。首次刷入带该插件的固件后，在 LuCI 的
+“系统 → 固件更新”里把 GitHub 仓库设为：
+
+```text
+zsz520/zwrt-build
+```
+
+工作流会拉取 ZWRT 的完整提交历史（文件内容仍按需获取），使
+`scripts/getver.sh` 生成形如 `r38848-f6722e7` 的修订号；Release 中还会
+生成 `zwrt-f7005mv3-r38848-f6722e7.bin` 别名资产，匹配 `fwupdate` 的
+文件名规则。
+
+## 添加插件
+
+在 `configs/f7005mv3.config` 中取消对应行注释，提交并推送，然后重新运行
+Actions。例如启用 ZTE 专用 IPTV：
+
+```ini
+CONFIG_PACKAGE_luci-app-zte-iptv=y
+```
+
+第三方插件加到
+`.github/workflows/build-zwrt.yml` 的 `Add custom feeds / plugins` 步骤，
+并在配置文件中加入对应 `CONFIG_PACKAGE_<包名>=y`。
+
+## 刷机提醒
+
+- F7005MV3 建议沿用 [`zsz520/zte133-flash`](https://github.com/zsz520/zte133-flash)
+  中的 bootweb 或 `sysupgrade` 流程。
+- `initramfs.itb` 用于 TFTP 内存引导 / 救砖，不作为持久化固件写入闪存。
+- 本项目只负责云端编译与发布，不会连接或刷写设备；刷机前请先备份并确认
+  U-Boot、分区布局与现有系统一致。
