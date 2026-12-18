@@ -128,7 +128,7 @@ jobs:
       # 必须在 git clone 之后恢复缓存，否则非空 zwrt/ 目录会导致 git clone 失败
       - name: Restore ccache & dl cache
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.enable_ccache }}
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             zwrt/.ccache
@@ -147,6 +147,9 @@ jobs:
           # 【方式 B】直接克隆单个第三方插件仓库到 package/custom/：
           # mkdir -p package/custom
           # git clone --depth=1 https://github.com/<owner>/<plugin-repo>.git package/custom/<plugin-repo>
+
+          # Linux 7.3 + mac80211 6.18.67: net/mac80211/trace.h 使用 strncpy 但缺 linux/string.h
+          python3 ../scripts/patch_mac80211.py
           true
 
       - name: Update & install feeds
@@ -213,6 +216,15 @@ jobs:
             echo "===== ccache 命中率统计 ====="
             CCACHE_DIR="$PWD/.ccache" ccache -s || true
           fi
+
+      - name: Save ccache & dl cache
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.enable_ccache)
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            zwrt/.ccache
+            zwrt/dl
+          key: zwrt-ccache-${{ hashFiles('configs/**') }}-${{ github.run_id }}
 
       - name: Collect artifacts
         env:

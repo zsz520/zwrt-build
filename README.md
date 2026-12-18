@@ -41,6 +41,8 @@ OpenWrt 工具链，也不需要启动 Docker。
 - 两次调度使用同一个并发队列；若主调度仍在编译，兜底任务会排队，待其
   完成后再检查一次，避免重复构建。
 - 手动 `workflow_dispatch` 始终编译，不受“无更新跳过”限制。
+- 缓存拆分为 restore/save 两步，即使编译失败也会尽量保存已编译对象，
+  方便修复后快速续跑。
 
 ## 触发构建
 
@@ -89,6 +91,13 @@ CONFIG_PACKAGE_luci-app-wol=y
 第三方插件加到
 `.github/workflows/build-zwrt.yml` 的 `Add custom feeds / plugins` 步骤，
 并在配置文件中加入对应 `CONFIG_PACKAGE_<包名>=y`。
+
+## 已内置的兼容补丁
+
+`scripts/patch_mac80211.py` 会在编译前给 `package/kernel/mac80211/Makefile`
+注入一个幂等钩子：`net/mac80211/trace.h` 若缺少 `linux/string.h` 就自动
+补上，修复 Linux 7.3 下 F7615MV3 等 Wi-Fi 机型的 `strncpy` 隐式声明编译错误；
+若上游后续已自行修复，该钩子不会重复破坏源码。
 
 ## 刷机提醒
 
