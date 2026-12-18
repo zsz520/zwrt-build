@@ -68,8 +68,8 @@ zsz520/zwrt-build
 ```
 
 工作流会拉取 ZWRT 的完整提交历史（文件内容仍按需获取），使
-`scripts/getver.sh` 生成形如 `r38848-f6722e7` 的修订号；Release 中还会
-生成 `zwrt-f7005mv3-r38848-f6722e7.bin` 别名资产，匹配 `fwupdate` 的
+`scripts/getver.sh` 生成形如 `r38848-f6722e73eb` 的修订号；Release 中还会
+生成 `zwrt-f7005mv3-r38848-f6722e73eb.bin` 别名资产，匹配 `fwupdate` 的
 文件名规则。
 
 ## 添加插件

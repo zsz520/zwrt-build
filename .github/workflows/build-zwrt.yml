@@ -55,7 +55,7 @@ jobs:
           while IFS= read -r tag; do
             [ -n "${tag}" ] || continue
             case "${tag}" in
-              *-"${SHORT_SHA}") ;;
+              *-"${SHORT_SHA}"*) ;;
               *) continue ;;
             esac
             if gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" --json assets \
@@ -115,7 +115,7 @@ jobs:
           # 1) scripts/getver.sh 生成 rNNNNN-hash，fwupdate 才能判断新旧版本；
           # 2) 相比完整克隆可少下载大量历史源码。
           git -C zwrt fetch --unshallow --filter=blob:none origin next
-          SHA=$(git -C zwrt rev-parse --short HEAD)
+          SHA=$(git -C zwrt rev-parse --short=7 HEAD)
           FULL_SHA=$(git -C zwrt rev-parse HEAD)
           REV=$(cd zwrt && bash scripts/getver.sh)
           DATE=$(TZ='Asia/Shanghai' date +'%Y%m%d')
